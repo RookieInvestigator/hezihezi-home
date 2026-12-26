@@ -14,6 +14,13 @@
 <style>
   :root {
     --bg: #ffffff;
+    --checker-a: #ffffff;
+    --checker-b: #e2e2e2;
+    --checker-size: 16px;
+    --pw: 100vw;
+    --ph: 100dvh;
+    --sw: var(--pw);
+    --sh: var(--ph);
     --ink: #1b1b1b;
     --bar-bg: #5f5f5f;
     --bar-hover: #2b2d2f;
@@ -57,28 +64,34 @@
   .page {
     position: fixed;
     inset: 0;
+    width: 100%;
+    height: 100%;
     overflow: hidden;
-    background: var(--bg);
-    container-type: size;
+    background-color: var(--checker-a);
   }
 
-  /* Full-viewport adaptive stage */
+  /* Full-viewport adaptive stage with PS-style transparency checkerboard */
   .stage {
     position: absolute;
     inset: 0;
-    background: var(--bg);
+    background-color: var(--checker-a);
+    background-image: conic-gradient(
+      var(--checker-b) 90deg,
+      var(--checker-a) 90deg 180deg,
+      var(--checker-b) 180deg 270deg,
+      var(--checker-a) 270deg
+    );
+    background-size: var(--checker-size) var(--checker-size);
     overflow: hidden;
-    container-type: size;
+    --core-w: min(var(--sw), calc(var(--sh) * 16 / 9));
+    --core-h: calc(var(--core-w) * 9 / 16);
+    --ox: calc((var(--sw) - var(--core-w)) / 2);
+    --oy: calc((var(--sh) - var(--core-h)) / 2);
   }
 
-  /* Reads .stage container dimensions (never self-referencing) */
   .stage-inner {
     position: absolute;
     inset: 0;
-    --core-w: min(100cqw, calc(100cqh * 16 / 9));
-    --core-h: calc(var(--core-w) * 9 / 16);
-    --ox: calc((100cqw - var(--core-w)) / 2);
-    --oy: calc((100cqh - var(--core-h)) / 2);
   }
 
   /* Centered 16:9 artwork core with overflow:visible so edge graphics bleed cleanly across any screen ratio */
@@ -106,15 +119,16 @@
     animation: fadeIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
-  /* Full-height right-edge electric blue bar anchored flush to viewport right */
+  /* Full-height right-edge electric blue rectangle anchored flush to viewport edge */
   .edge-blue-bar {
     position: absolute;
-    top: -1px;
-    right: -1px;
-    bottom: -1px;
-    width: max(10px, calc(var(--core-w) * 0.022));
+    top: -2px;
+    right: -2px;
+    bottom: -2px;
+    width: calc(max(14px, calc(var(--core-w) * 0.024)) + 2px);
     background: var(--blue-bar);
-    z-index: 2;
+    border-radius: 0;
+    z-index: 25;
     pointer-events: none;
   }
 
@@ -329,14 +343,29 @@
 
   /* Mobile portrait: rotate full adaptive landscape stage 90deg */
   @media (max-width: 900px) and (orientation: portrait), (pointer: coarse) and (orientation: portrait) {
+    :root {
+      --sw: var(--ph);
+      --sh: var(--pw);
+    }
+
     .stage {
       inset: auto;
       top: 50%;
       left: 50%;
-      width: calc(100cqh + 2px);
-      height: calc(100cqw + 2px);
+      width: calc(var(--ph) + 4px);
+      height: calc(var(--pw) + 4px);
       transform: translate(-50%, -50%) rotate(90deg);
       transform-origin: center center;
+    }
+
+    .stage-inner {
+      inset: 2px;
+    }
+
+    .edge-blue-bar {
+      top: 0;
+      right: 0;
+      bottom: 0;
     }
   }
 
@@ -366,9 +395,9 @@
 <main class="page">
   <section class="stage" aria-label="阳里禾子与LLM的夏天">
     <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">阳里禾子与LLM的夏天</h1>
+    <!-- Full-height right-edge electric blue rectangle -->
+    <div class="edge-blue-bar" aria-hidden="true"></div>
     <div class="stage-inner">
-      <!-- Full-height right-edge electric blue bar -->
-      <div class="edge-blue-bar" aria-hidden="true"></div>
 
       <!-- Layer 1: Background splashes, character illustration, geometric motifs -->
       <div class="art-core" style="z-index:1;">
@@ -450,5 +479,30 @@
   </section>
 </main>
 
+<script>
+(function () {
+  var root = document.documentElement;
+  var page = document.querySelector('.page');
+  if (!page) return;
+
+  function syncViewport() {
+    var rect = page.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      root.style.setProperty('--pw', rect.width + 'px');
+      root.style.setProperty('--ph', rect.height + 'px');
+    }
+  }
+
+  syncViewport();
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(syncViewport).observe(page);
+  }
+  window.addEventListener('resize', syncViewport);
+  window.addEventListener('orientationchange', syncViewport);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncViewport);
+  }
+})();
+</script>
 </body>
 </html>
